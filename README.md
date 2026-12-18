@@ -1,23 +1,23 @@
 # Neetprep
 
 
-Single-file website. Koi build step nahi. Login sirf Google se; bina login app ka koi part use nahi hota.
+Single-file website. Ab app ka data **sirf Firestore me** save hota hai — localStorage me kuch nahi.
 
 ## Files
 - `index.html` — poora app ek hi file me (rename karke `Neet_prep.html` bhi rakh sakte hain)
 
-## Is version me jo fix hua
-1. **Atakna band** — "Sign-in check ho raha hai…" par page hamesha ke liye nahi rukta. 4 second ka safety timer hai; kuch bhi gadbad ho to splash hat jata hai, login screen par clear error + **Retry** button aata hai.
-2. **Login hote hi dashboard turant** — Firestore load hone ka wait nahi hota. Auth state aate hi gate band, dashboard khul jata hai; sync background me chalta hai.
-3. **Logged out** — turant login gate, Google button active.
-4. **Google sign-in** — `signInWithPopup`; error par button dobara clickable + specific message (`auth/unauthorized-domain`, `auth/popup-blocked`, `auth/popup-closed-by-user`, `auth/network-request-failed`). Popup block ho to apne aap `signInWithRedirect` fallback, aur page load par `getRedirectResult` handle hota hai.
-5. **Cloud sync non-blocking + safe** — sab Firestore calls try/catch me. Status sidebar/settings me:
-   - **Cloud sync: connected** (green)
-   - **Cloud sync: offline / local mode** (amber)
-   - **Cloud sync: error** (red, jaise permission/rules ka issue)
-   App har case me localStorage se normal chalta rehta hai.
-6. **Logout** — Settings me **Account** section (naam + email), **Sync now**, aur **Logout** button; sidebar ke account chip par bhi sign-out icon. Logout par `signOut(auth)` + login gate wapas.
-7. **Data** — login ke baad XP, streak, daily target, attempts, bookmarks, resume, settings sab `users/{uid}` document me sync. Pehli baar login par localStorage ka data cloud me upload hota hai; naye device par login karne par wahi data wapas aa jata hai. Ek hi browser me doosre Google account se login karne par purana local data clear ho jata hai (data leak nahi hota).
+## Storage kaise kaam karta hai (naya)
+- **localStorage me app data save nahi hota.** State sirf memory me rehti hai aur har change Firestore ke `users/{uid}` document me jata hai (800ms debounce ke saath).
+- Login ke baad **pehle cloud se data aata hai**, phir dashboard khulta hai — isliye kisi bhi laptop par same Google account se login karo, wahi XP, streak, attempts, bookmarks, resume aur settings milti hain.
+- Pehli baar login par agar browser me purana data pada hai (neetprep.v2 / neetprep.v1), wo **ek baar** cloud me upload hota hai aur phir browser se delete ho jata hai.
+- Cloud load na ho (internet / Firestore band / rules galat) to app khulta nahi — login screen par error + **Retry** aata hai. Neeche chhota option **"Temporary mode me kholen (data save nahi hoga)"** bhi hai, taaki app dekh sakein; us mode me kuch save nahi hota.
+- Logout karne par browser me kuch bacha nahi rehta — dobara login par cloud se hi sab wapas aata hai.
+
+## Status indicator
+Sidebar ke neeche aur Settings me:
+- **Cloud sync: connected** (green) — sab save ho raha hai
+- **Cloud sync: connecting…** — save/load chal raha hai
+- **Cloud sync: error** — Firestore issue (rules / database / network)
 
 ## Firebase Console me ek baar ye kar lein
 1. **Authentication → Sign-in method → Google → Enable**.
@@ -35,4 +35,7 @@ service cloud.firestore {
 ```
 
 ## Deploy
-GitHub repo me `index.html` (root) commit karein → Vercel → **Add New > Project** → import → Framework **Other**, build/output khaali → **Deploy**. Deploy ke baad domain ko Firebase ki Authorized domains list me add karein.
+GitHub repo me `index.html` (root) commit → Vercel → **Add New > Project** → import → Framework **Other**, build/output khaali → **Deploy**. Deploy ke baad domain Firebase ki Authorized domains me add karein.
+
+## Baaki features (jaisa tha)
+NTA jaisa exam screen, 100-student leaderboard, PYQ topic-wise + poora chapter, AI doubt solver, video solutions, rank predictor, performance analytics, layer-by-layer animations.
