@@ -892,6 +892,84 @@
     font-weight:800;border:0;cursor:pointer}
   .cloudbar button:hover{background:#6f1818}
 
+
+  /* ---------- mobile shell ---------- */
+  .sb-toggle{display:none}
+  .sb-backdrop{position:fixed;inset:0;background:rgba(6,20,40,.5);z-index:55;display:none}
+  .sb-backdrop.show{display:block}
+
+  @media (max-width:1023px){
+    body{min-width:0;padding-left:0}
+    .sb-toggle{display:grid}
+    .sb{transform:translateX(-100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+      width:286px;z-index:65;box-shadow:0 0 50px rgba(6,20,40,.45)}
+    .sb.open{transform:none}
+
+    .topbar .inner{height:56px;padding:0 12px;gap:8px}
+    .topbar .ttl{font-size:15px}
+    .topbar .subttl{font-size:10.5px}
+    .tb-date{display:none}
+
+    .wrap{display:block;max-width:none;padding:12px 12px 44px}
+    .wrap > *{grid-column:auto!important;margin:0 0 12px!important}
+
+    .hero{padding:16px!important}
+    .hero h1{font-size:20px;letter-spacing:-.4px}
+    .hero .hrow{gap:12px;margin-top:14px}
+    .hero .ringwrap{width:68px;height:68px}
+    .hero .hpill{font-size:11.5px}
+    .mission{padding:14px!important}
+    .mission h2{font-size:16px}
+    .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .qtile{padding:12px}
+    .podium{grid-template-columns:1fr;gap:8px}
+    .lb-panel{grid-template-columns:1fr;max-height:none;padding:9px}
+    .card{padding:13px}
+    .secttitle{margin:16px 2px 8px}
+    .navbar{left:0;padding:8px 12px}
+    .navbar .btn{max-width:none}
+
+    #view[data-v="quiz"],#view[data-v="builder"],#view[data-v="result"]{display:block;padding:0}
+    #view[data-v="quiz"]{padding-bottom:0}
+
+    .exam{margin:-12px -12px 0;border-radius:0;border-left:0;border-right:0;border-top:0}
+    .ex-head{flex-wrap:wrap}
+    .ex-brand{padding:8px 12px;border-right:0}
+    .ex-brand b{font-size:14px}
+    .ex-cell{display:none}
+    .ex-timer{margin-left:0;width:100%;min-width:0;flex-direction:row;align-items:center;
+      justify-content:space-between;border-left:0;border-top:1px solid rgba(255,255,255,.14);padding:6px 12px}
+    .ex-timer b{font-size:16px}
+    .ex-sections{padding:7px 12px;gap:6px}
+    .ex-sec{font-size:10.5px;padding:4px 9px}
+    .ex-sec-r{display:none}
+    .ex-info{gap:12px;padding:8px 12px;font-size:11px}
+    .ex-view{display:none}
+    .ex-body{grid-template-columns:1fr}
+    .ex-main{padding:12px 12px 16px}
+    .ex-side{border-left:0;border-top:1px solid var(--line);min-height:0;padding:12px}
+    .ex-pal-scroll{max-height:none}
+    .ex-pal{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+    .pg{font-size:10.5px}
+    .ex-foot{gap:6px;padding:9px 10px;flex-wrap:wrap}
+    .exb{flex:1 1 auto;padding:9px 10px;font-size:11.5px;text-align:center}
+    .ex-sp{display:none}
+    .nta-opt{padding:10px 12px;font-size:13.5px}
+
+    .scrim{align-items:flex-end;padding:0}
+    .sheet{max-width:none;border-radius:14px 14px 0 0;max-height:88vh;padding:14px}
+    .aimodal{inset:0;transform:none;width:auto;height:auto;border-radius:0;border:0}
+    .aimodal.hidden{display:none}
+    .zoom img{max-width:none}
+
+    .authgate.show{grid-template-columns:1fr}
+    .ag-left{display:none}
+    .ag-right{padding:18px}
+    .ag-logo{width:76px}
+    .ag-card{padding:26px 20px}
+    .toast{bottom:24px}
+  }
+
   /* single-column workspaces */
   #view[data-v="leaderboard"]{grid-template-columns:minmax(0,1120px);justify-content:center;gap:12px}
   #view[data-v="leaderboard"] > *{grid-column:span 1}
@@ -993,7 +1071,6 @@
   <div class="ag-right">
     <div class="ag-card">
       <h2>Sign in to continue</h2>
-      <p class="ag-sub">Aapka XP, attempts, bookmarks aur resume &mdash; sab aapke Google account me save hota hai.</p>
       <button class="gbtn" id="googleBtn" type="button">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.8 2.6 13.5l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.7 7.3l7.6 5.9c4.5-4.1 6.7-10.2 6.7-17.5z"/><path fill="#FBBC05" d="M10.4 28.4A14.6 14.6 0 0 1 9.6 24c0-1.5.3-3 .8-4.4l-7.8-6.1A23.9 23.9 0 0 0 .1 24c0 3.9.9 7.5 2.5 10.5l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8.3 2.4-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.2 14.6 47.5 24 47.5z"/></svg>
         <span>Continue with Google</span>
@@ -1004,7 +1081,6 @@
       <button class="ag-alt" id="agAlt" type="button" hidden>Popup block hai? Redirect se login karein</button>
       <button class="ag-link" id="agSkip" type="button" hidden>Temporary mode me kholen (data save nahi hoga)</button>
       <div class="ag-diag" id="agDiag"></div>
-      <div class="ag-note">Login ke bina app ka koi bhi part use nahi ho sakta. Sirf Google account se login hota hai.</div>
     </div>
   </div>
 </div>
@@ -1029,6 +1105,7 @@
 
 <div class="topbar">
   <div class="inner">
+    <button class="iconbtn sb-toggle" id="sbToggle" aria-label="Menu">&#9776;</button>
     <button class="iconbtn" id="btnBack" data-act="back" aria-label="Back" hidden>&#8592;</button>
     <div style="flex:1;min-width:0">
       <div class="ttl" id="barTitle">NEET Prep</div>
@@ -1717,7 +1794,6 @@
     days.forEach(function (d) { html += "<span>" + d.label + "</span>"; });
     html += "</div></div>";
 
-    html += '<p class="note" style="margin-top:14px">Images aur videos internet se aate hain. XP, streak, bookmarks aur progress aapke Google account me cloud par save hote hain — kisi bhi laptop par login karein, wahi progress milegi.</p>';
     $("#view").innerHTML = html;
   }
 
@@ -2632,8 +2708,7 @@
     });
     html += "</div>" +
       '<div class="secttitle" style="margin:16px 2px 8px">Data</div>' +
-      '<button class="btn ghost" data-act="clearhistory">Reset history &amp; XP</button>' +
-      '<p class="note" style="margin-top:12px">Sab kuch aapke Google account (Firestore) me save hota hai \u2014 kisi bhi laptop par login karke wahi progress milegi.</p>';
+      '<button class="btn ghost" data-act="clearhistory">Reset history &amp; XP</button>';
     $("#sheetBody").innerHTML = html;
     $("#sheetLayer").classList.remove("hidden");
     if (window.__fillAcct) window.__fillAcct();
@@ -3248,6 +3323,24 @@
       var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       d.textContent = now.getDate() + " " + mon[now.getMonth()] + " " + now.getFullYear();
     }
+
+    /* mobile drawer */
+    var sbEl = document.getElementById("sb"), sbBtn = document.getElementById("sbToggle");
+    if (sbEl && sbBtn) {
+      var bd = document.createElement("div");
+      bd.className = "sb-backdrop";
+      document.body.appendChild(bd);
+      var setSb = function (on) {
+        sbEl.classList.toggle("open", on);
+        bd.classList.toggle("show", on);
+      };
+      sbBtn.addEventListener("click", function () { setSb(!sbEl.classList.contains("open")); });
+      bd.addEventListener("click", function () { setSb(false); });
+      sbEl.addEventListener("click", function (e) {
+        if (e.target.closest && e.target.closest("[data-act]")) setSb(false);
+      });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape") setSb(false); });
+    }
   })();
 
   window.__app = {
@@ -3672,9 +3765,8 @@ async function doRedirectSignIn() {
   if (IS_FILE) {
     clearTimeout(guard);
     hideSplash();
-    gateShow("Yeh file seedha computer se khuli hai (file://). Google login sirf http/https par chalta hai. " +
-      "Isi folder me terminal kholkar `python -m http.server 8000` chalayein aur http://localhost:8000/Neet_prep.html kholein \u2014 " +
-      "ya Vercel ka live link use karein.", { skip: true, hideBtn: true, diag: "origin: " + location.origin });
+    gateShow("Google login file:// par nahi chalta. Site ko http/https se kholein (Vercel link ya localhost).",
+      { skip: true, hideBtn: true, diag: "origin: " + location.origin });
     return;
   }
 
