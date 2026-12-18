@@ -1,35 +1,53 @@
 # Neetprep
 
 
-Single-file website. Koi build step nahi, koi dependency nahi.
+Single-file website. Koi build step nahi, koi dependency nahi. Login sirf Google se, aur bina login app ka koi part use nahi hota.
 
 ## Files
-- `index.html` — poora app (HTML + CSS + JS + question data + logo, sab ek hi file me)
+- `index.html` — poora app (HTML + CSS + JS + question data + logo + Firebase login, sab ek hi file me)
 
 ## Local par dekhna
-`index.html` ko laptop par Chrome/Edge me double-click karein. Layout laptop/desktop ke liye bana hai (minimum width 1200px).
+`index.html` ko laptop par Chrome/Edge me double-click karein. (Login ke liye internet chahiye.)
+
+## Firebase console me 3 cheezein ek baar kar lein
+Project: **neetprepbeta**
+
+1. **Authentication → Sign-in method → Google → Enable** (support email select karke Save).
+2. **Authentication → Settings → Authorized domains** me apna domain add karein:
+   - `localhost`
+   - `neetprep.vercel.app` (jo bhi Vercel domain ho)
+   - `neetprepbeta.web.app` / `neetprepbeta.firebaseapp.com`
+3. **Firestore Database → Create database** (Production mode) aur Rules ye rakhein:
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+## Kaam kaise karta hai
+- App khulte hi **login screen** aati hai — sirf "Continue with Google".
+- Login ke bina app start hi nahi hota (koi bhi section, test ya settings nahi khulti).
+- Login ke baad data Firestore me `users/<uid>` document me save hota hai: XP, attempts, bookmarks, resume, daily target, topic stats, seasons — sab kuch.
+- Pehli baar login par browser ka purana localStorage data cloud me upload ho jata hai; dusre device par login karne par wahi data wapas aa jata hai.
+- localStorage sirf cache ki tarah rakha gaya hai (offline/instant load ke liye).
+- Sidebar ke neeche account (naam + email) aur **sign out** button hai. "Cloud sync: on/off" bhi wahin dikhta hai.
 
 ## GitHub + Vercel par host karne ke steps
-1. GitHub par naya repository banayein.
-2. Us repo me **sirf `index.html`** upload karein (Add file > Upload files), file root me aur naam `index.html` hi rahe.
-3. Commit karein.
-4. [vercel.com](https://vercel.com) → **Add New > Project** → apna GitHub repo import karein.
-5. Framework Preset: **Other**. Build Command khaali, Output Directory khaali.
-6. **Deploy** dabayein. Link mil jayega (jaise `neet-prep.vercel.app`).
+1. GitHub repo me `index.html` (root me) commit karein.
+2. [vercel.com](https://vercel.com) → **Add New > Project** → repo import → Framework **Other**, build/output khaali → **Deploy**.
+3. Deploy ke baad jo domain mile, use Firebase → Authorized domains me add kar dein.
 
 ## Beta me kya hai
-- **Leaderboard 100 students ka** — 100 naam, XP ke saath live standings, top-3 podium, aapki rank 101 me se. "Ye sab bots hain" wali line hata di gayi hai.
-- **Layer-by-layer opening** — splash → dashboard cards ek ke baad ek (staggered) aate hain; list rows bhi halke stagger se aate hain; exam screen ke header, strip, question, palette, footer alag-alag layer me khulte hain.
-- **UI polish** — BETA badge, softer shadows, better spacing, hover states, leaderboard panel with podium aur scroll, leaderboard single-column wide layout.
-- **Question practice screen ekdum NTA jaisa** — NEET (UG) header (Candidate Name, Subject, Time Left), section strip, Question No./MCQ/+4/−1 strip, radio options, right side Question Palette (legend + numbered grid + Submit), neeche Save & Next / Clear Response / Mark for Review & Next / Previous / Next.
-- **AI aur Video solution** pehle jaisa.
-- **PYQ** me topic-wise aur poora chapter dono.
-- Bug sweep kiya gaya — home, sections, subject, chapter, quiz (practice + test), result, bookmarks, performance, rank, leaderboard, builder, settings: koi JS error nahi.
-
-## APK ke baare me
-Is file me app poora hai, par `.apk` banane ke liye Java + Android SDK chahiye, jo yahan available nahi hai. Zaroorat ho to GitHub Actions workflow se APK build karne ka setup alag se diya ja sakta hai.
+- NTA jaisa exam screen (palette, Save & Next, Clear Response, Mark for Review).
+- 100 students ka leaderboard (top-3 podium ke saath), koi "bots" wali line nahi.
+- Layer-by-layer opening animation, PYQ me topic-wise + poora chapter, AI + video solution, rank predictor, performance analytics.
 
 ## Zaroori baatein
-- Progress, XP, bookmarks browser ke localStorage me save hote hain — server par kuch nahi jata.
-- Question images aur videos internet se load hote hain (static.pw.live / YouTube).
-- AI Doubt Solver ke liye user apni Groq API key Settings me daalta hai.
+- Question images/videos internet se load hote hain (static.pw.live / YouTube).
+- AI Doubt Solver ki Groq key user apni Settings me daalta hai (cloud me uske hi account ke saath save hoti hai).
+- `.apk` banane ke liye Java + Android SDK chahiye; yahan wo available nahi hai.
