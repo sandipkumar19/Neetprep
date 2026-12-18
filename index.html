@@ -849,6 +849,21 @@
     .ag-left{display:none}
   }
 
+
+  .ag-retry{margin-top:12px;padding:10px 22px;border-radius:7px;border:1px solid var(--brand);
+    background:var(--brand);color:#fff;font-size:13px;font-weight:800;transition:.15s}
+  .ag-retry:hover{background:#0f417d;border-color:#0f417d}
+  .sb-tiny.sync{color:var(--muted)}
+  .sb-tiny.sync.on{color:var(--ok)}
+  .sb-tiny.sync.local{color:#a86200}
+  .sb-tiny.sync.error{color:var(--bad)}
+  .acct{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:8px;background:var(--surface2)}
+  .acct img,.acct .ava{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface);
+    border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .acct b{display:block;font-size:13px}
+  .acct span{display:block;font-size:11.5px;color:var(--muted);word-break:break-all}
+
   /* single-column workspaces */
   #view[data-v="leaderboard"]{grid-template-columns:minmax(0,1120px);justify-content:center;gap:12px}
   #view[data-v="leaderboard"] > *{grid-column:span 1}
@@ -956,6 +971,7 @@
         <span>Continue with Google</span>
       </button>
       <div class="ag-msg" id="agMsg"></div>
+      <button class="ag-retry" id="agRetry" type="button" hidden>Retry</button>
       <div class="ag-note">Login ke bina app ka koi bhi part use nahi ho sakta. Sirf Google account se login hota hai.</div>
     </div>
   </div>
@@ -2577,7 +2593,13 @@
 
   function openSettings() {
     var html = '<div class="between"><strong style="font-size:13.5px">Settings</strong><button class="iconbtn" data-act="closesheet">&#10005;</button></div>' +
-      '<div class="secttitle" style="margin:14px 2px 8px">Theme</div><div class="chips">';
+      '<div class="secttitle" style="margin:16px 2px 8px">Account</div>' +
+      '<div class="acct" id="acctBox"></div>' +
+      '<div class="grid2" style="margin-top:10px">' +
+      '<button class="btn ghost" data-act="syncnow">Sync now</button>' +
+      '<button class="btn" data-act="signout">Logout</button></div>' +
+      '<div class="note" id="acctSync" style="margin-top:8px"></div>' +
+      '<div class="secttitle" style="margin:16px 2px 8px">Theme</div><div class="chips">';
     [["dark", "Dark"], ["light", "Light"], ["system", "System"]].forEach(function (o) {
       html += '<button class="pchip ' + (S.theme === o[0] ? "on" : "") + '" data-act="settheme" data-arg="' + o[0] + '">' + o[1] + "</button>";
     });
@@ -2605,6 +2627,7 @@
       '<p class="note" style="margin-top:12px">Answers, XP, bookmarks aur progress is device par save rehte hain.</p>';
     $("#sheetBody").innerHTML = html;
     $("#sheetLayer").classList.remove("hidden");
+    if (window.__fillAcct) window.__fillAcct();
   }
 
   /* ================= AI (Groq) + image generation ================= */
@@ -3223,6 +3246,14 @@
     save: save,
     render: render,
     sbUser: sbUser,
+    key: KEY,
+    clearLocal: function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      var k;
+      for (k in S) { if (Object.prototype.hasOwnProperty.call(S, k)) delete S[k]; }
+      var def = defaults();
+      for (k in def) S[k] = def[k];
+    },
     start: function () {
       var sp = document.getElementById("splash");
       if (sp && sp.parentNode) {
@@ -3252,7 +3283,11 @@
 </script>
 
 <script type="module">
-/* ============ Google-only login + cloud sync (Firebase) ============ */
+/* =====================================================================
+   Google-only login + cloud sync (Firebase v10 modular)
+   - UI kabhi block nahi hota: login hote hi dashboard turant khulta hai
+   - Firestore background me chalta hai, error par app local mode me chalta hai
+   ===================================================================== */
 const CFG = {
   apiKey: "AIzaSyBG58L7ZXArSZUNa3emNSYIH2RTWedPqeM",
   authDomain: "neetprepbeta.firebaseapp.com",
@@ -3262,29 +3297,83 @@ const CFG = {
   appId: "1:235662568203:web:3526fc7bb26a5ec5add00e"
 };
 const SDK = "10.12.5";
+const BOOT_TIMEOUT = 4000;   /* splash/gate se bahar nikalne ka safety timer */
+const LOAD_TIMEOUT = 9000;   /* firebase sdk load timeout */
+
 const gateEl = document.getElementById("authGate");
 const msgEl = document.getElementById("agMsg");
 const btnEl = document.getElementById("googleBtn");
-const btnHTML = btnEl ? btnEl.innerHTML : "";
-let started = false, user = null, pushTimer = null, authMod = null;
+const retryEl = document.getElementById("agRetry");
+const btnHTML = btnEl ? btnEl.innerHTML : "Continue with Google";
 
-function gateShow(text) {
+let auth = null, db = null, AUTH = null, DB = null;
+let user = null, started = false, pushTimer = null, redirectBusy = false;
+
+/* ---------------- small helpers ---------------- */
+function hideSplash() {
+  const sp = document.getElementById("splash");
+  document.body.style.overflow = "";
+  if (!sp || !sp.parentNode) return;
+  sp.classList.add("out");
+  setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 620);
+}
+function gateShow(msg) {
   if (!gateEl) return;
   gateEl.classList.add("show");
   document.body.classList.add("locked");
-  if (msgEl) msgEl.textContent = text || "";
+  if (msgEl) msgEl.textContent = msg || "";
+  if (retryEl) retryEl.hidden = !msg;
 }
 function gateHide() {
   if (!gateEl) return;
   gateEl.classList.remove("show");
   document.body.classList.remove("locked");
   if (msgEl) msgEl.textContent = "";
+  if (retryEl) retryEl.hidden = true;
 }
-function setSync(mode, text) {
+function resetBtn() {
+  if (!btnEl) return;
+  btnEl.disabled = false;
+  btnEl.innerHTML = btnHTML;
+}
+function btnBusy(text) {
+  if (!btnEl) return;
+  btnEl.disabled = true;
+  btnEl.innerHTML = "<span>" + text + "</span>";
+}
+function setSync(mode, customText) {
   const el = document.getElementById("syncState");
-  if (!el) return;
-  el.textContent = text || (mode === "on" ? "Cloud sync: on" : mode === "off" ? "Cloud sync: off" : "Cloud sync: connecting\u2026");
-  el.className = "sb-tiny sync" + (mode === "off" ? " off" : "");
+  const box = document.getElementById("acctSync");
+  const text = customText || (
+    mode === "on" ? "Cloud sync: connected" :
+    mode === "local" ? "Cloud sync: offline / local mode" :
+    mode === "error" ? "Cloud sync: error" : "Cloud sync: connecting\u2026");
+  if (el) { el.textContent = text; el.className = "sb-tiny sync " + mode; }
+  if (box) box.textContent = text + (mode === "on" ? "" : " \u2014 progress is browser me safe hai.");
+  return text;
+}
+function errText(code) {
+  switch (code) {
+    case "auth/unauthorized-domain": return "Yeh domain Firebase me authorized nahi hai. Firebase Console \u2192 Authentication \u2192 Settings \u2192 Authorized domains me apna domain add karein.";
+    case "auth/popup-blocked": return "Browser ne popup block kiya \u2014 dobara try karein (redirect mode me bhej rahe hain).";
+    case "auth/popup-closed-by-user": return "Login window band ho gaya. Dobara try karein.";
+    case "auth/cancelled-popup-request": return "Login cancel ho gaya. Dobara try karein.";
+    case "auth/network-request-failed": return "Network problem \u2014 internet check karke dobara try karein.";
+    case "auth/operation-not-allowed": return "Firebase me Google sign-in enable nahi hai (Authentication \u2192 Sign-in method \u2192 Google).";
+    case "auth/account-exists-with-different-credential": return "Is email se doosra login method pehle se hai. Sahi account se login karein.";
+    case "auth/too-many-requests": return "Bahut zyada attempts \u2014 thodi der baad try karein.";
+    default: return "Login nahi hua. Dobara try karein.";
+  }
+}
+function isPermErr(e) {
+  const c = (e && (e.code || e.message)) || "";
+  return /permission|insufficient|unauthenticated|PERMISSION_DENIED|not-found|404/i.test(c);
+}
+function withTimeout(p, ms, label) {
+  return new Promise(function (res, rej) {
+    const t = setTimeout(function () { rej(new Error((label || "timeout") + " timeout")); }, ms);
+    p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+  });
 }
 function waitApp() {
   return new Promise(function (res) {
@@ -3293,124 +3382,242 @@ function waitApp() {
   });
 }
 
-async function boot() {
-  await waitApp();
+/* ---------------- app start (never waits for firestore) ---------------- */
+function startApp() {
+  const A = window.__app;
+  if (!A) return;
+  if (!started) {
+    started = true;
+    A.start();
+  } else {
+    A.render();
+    A.sbUser();
+  }
+  hideSplash();
+}
+
+/* ---------------- firestore ---------------- */
+function userRef() { return DB.doc(db, "users", user.uid); }
+
+async function pullRemote() {
+  const snap = await DB.getDoc(userRef());
+  return snap.exists() ? snap.data() : null;
+}
+async function pushRemote(state) {
+  await DB.setDoc(userRef(), {
+    state: state,
+    email: user.email || "",
+    name: user.displayName || "",
+    photo: user.photoURL || "",
+    updated: Date.now()
+  });
+}
+
+function scheduleCloudSave() {
+  window.__cloudSave = function (state) {
+    if (!user || !DB || !db) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      let snap;
+      try { snap = JSON.parse(JSON.stringify(state)); } catch (e) { return; }
+      pushRemote(snap).then(function () {
+        setSync("on");
+      }).catch(function (e) {
+        console.warn("cloud save failed", e);
+        setSync(isPermErr(e) ? "error" : "local");
+      });
+    }, 900);
+  };
+}
+
+async function syncNow(manual) {
+  if (!user || !DB || !db) { setSync("local"); return; }
+  const A = window.__app;
+  if (manual) setSync("connecting");
+  let remote = null;
   try {
-    const [fbApp, fbAuth, fbDb] = await Promise.all([
+    remote = await pullRemote();
+  } catch (e) {
+    console.warn("firestore read failed", e);
+    setSync(isPermErr(e) ? "error" : "local");
+    return;
+  }
+  try {
+    const local = A.S;
+    const hasLocal = ((local.attempts || []).length > 0) || (local.xp || 0) > 0 ||
+      Object.keys(local.bookmarks || {}).length > 0 || !!local.resume;
+    if (remote && remote.state && !hasLocal) {
+      A.applyRemote(remote.state);
+      A.S.__owner = user.uid;
+      A.save();
+      A.render();
+      A.sbUser();
+    } else {
+      A.S.__owner = user.uid;
+      await pushRemote(JSON.parse(JSON.stringify(A.S)));
+    }
+    setSync("on");
+  } catch (e) {
+    console.warn("cloud sync failed", e);
+    setSync(isPermErr(e) ? "error" : "local");
+  }
+}
+
+/* ---------------- login flow ---------------- */
+function onLoggedIn(u) {
+  const A = window.__app;
+  user = u;
+  window.__user = { name: u.displayName || "Student", email: u.email || "", photo: u.photoURL || "" };
+
+  /* dusre account ka cached data ho to saaf karo */
+  try {
+    const raw = localStorage.getItem(A.key);
+    const prev = raw ? (JSON.parse(raw).__owner || null) : null;
+    if (prev && prev !== u.uid) A.clearLocal();
+  } catch (e) {}
+
+  resetBtn();
+  gateHide();
+  startApp();                 /* UI turant - firestore ka wait nahi */
+  scheduleCloudSave();
+  setSync("connecting");
+  syncNow(false);             /* background me */
+}
+
+async function doPopupSignIn() {
+  msgEl.textContent = "";
+  retryEl.hidden = true;
+  btnBusy("Google se connect ho raha hai\u2026");
+  try {
+    await AUTH.signInWithPopup(auth, new AUTH.GoogleAuthProvider());
+    /* success par onAuthStateChanged app start karega */
+    setTimeout(function () { if (!started) resetBtn(); }, 8000);
+  } catch (e) {
+    const code = (e && e.code) || "";
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/cancelled-popup-request") {
+      btnBusy("Redirect mode me login ho raha hai\u2026");
+      try {
+        redirectBusy = true;
+        await AUTH.signInWithRedirect(auth, new AUTH.GoogleAuthProvider());
+        return;
+      } catch (e2) {
+        redirectBusy = false;
+        resetBtn();
+        msgEl.textContent = errText((e2 && e2.code) || code);
+        return;
+      }
+    }
+    resetBtn();
+    msgEl.textContent = errText(code);
+  }
+}
+
+/* ---------------- boot ---------------- */
+(async function boot() {
+  /* 1. splash kabhi atke na - hard fallback */
+  const guard = setTimeout(function () {
+    if (!started) {
+      hideSplash();
+      gateShow("Firebase se connect nahi ho paya (network slow ya blocked). Retry dabayein.");
+      resetBtn();
+    }
+  }, BOOT_TIMEOUT);
+
+  if (retryEl) retryEl.addEventListener("click", function () { location.reload(); });
+
+  await waitApp();
+
+  try {
+    const [fbApp, fbAuth, fbDb] = await withTimeout(Promise.all([
       import("https://www.gstatic.com/firebasejs/" + SDK + "/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/" + SDK + "/firebase-auth.js"),
       import("https://www.gstatic.com/firebasejs/" + SDK + "/firebase-firestore.js")
-    ]);
-    authMod = fbAuth;
+    ]), LOAD_TIMEOUT, "firebase");
+
+    AUTH = fbAuth;
+    DB = fbDb;
     const app = fbApp.initializeApp(CFG);
-    const auth = fbAuth.getAuth(app);
-    const db = fbDb.getFirestore(app);
-    const provider = new fbAuth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
+    auth = fbAuth.getAuth(app);
+    db = fbDb.getFirestore(app);
 
-    const ref = function () { return fbDb.doc(db, "users", user.uid); };
-
-    async function pull() {
-      const snap = await fbDb.getDoc(ref());
-      return snap.exists() ? snap.data() : null;
-    }
-    async function push(state) {
-      await fbDb.setDoc(ref(), {
-        state: state,
-        email: user.email || "",
-        name: user.displayName || "",
-        photo: user.photoURL || "",
-        updated: Date.now()
-      });
+    /* redirect fallback se wapas aaye ho? */
+    try {
+      const rr = await AUTH.getRedirectResult(auth);
+      if (rr && rr.user) { /* onAuthStateChanged handle karega */ }
+    } catch (e) {
+      console.warn("redirect result", e);
+      msgEl.textContent = errText((e && e.code) || "");
     }
 
-    window.__cloudSave = function (state) {
-      if (!user) return;
-      clearTimeout(pushTimer);
-      pushTimer = setTimeout(function () {
-        let snap;
-        try { snap = JSON.parse(JSON.stringify(state)); } catch (e) { return; }
-        push(snap).then(function () { setSync("on"); }).catch(function (e) {
-          console.warn("cloud save failed", e);
-          setSync("off");
-        });
-      }, 900);
-    };
+    if (btnEl) btnEl.addEventListener("click", doPopupSignIn);
 
-    async function enter(u) {
-      user = u;
-      window.__user = { name: u.displayName || "Student", email: u.email || "", photo: u.photoURL || "" };
-      const A = window.__app;
-      let remote = null;
-      try {
-        remote = await pull();
-        setSync("on");
-      } catch (e) {
-        console.warn("firestore read failed", e);
-        setSync("off", "Cloud sync: off (Firestore)");
-      }
-      if (remote && remote.state) A.applyRemote(remote.state);
-      else {
-        try { await push(JSON.parse(JSON.stringify(A.S))); } catch (e) { console.warn(e); }
-      }
-      if (!started) { started = true; A.start(); } else { A.render(); }
-      A.sbUser();
-      gateHide();
-    }
-
-    if (btnEl) {
-      btnEl.addEventListener("click", async function () {
-        if (msgEl) msgEl.textContent = "";
-        btnEl.disabled = true;
-        btnEl.innerHTML = '<span>Google se connect ho raha hai\u2026</span>';
-        try {
-          await fbAuth.signInWithPopup(auth, provider);
-        } catch (e) {
-          btnEl.disabled = false;
-          btnEl.innerHTML = btnHTML;
-          const code = (e && e.code) || "";
-          if (msgEl) {
-            msgEl.textContent =
-              code === "auth/popup-blocked" ? "Browser ne popup block kiya \u2014 popup allow karke dobara try karein." :
-              code === "auth/unauthorized-domain" ? "Yeh domain Firebase me authorized nahi hai (Auth \u2192 Settings \u2192 Authorized domains)." :
-              code === "auth/operation-not-allowed" ? "Firebase me Google sign-in enable nahi hai (Auth \u2192 Sign-in method)." :
-              code === "auth/cancelled-popup-request" || code === "auth/popup-closed-by-user" ? "Login window band ho gaya." :
-              "Login nahi hua \u2014 dobara try karein.";
-          }
-        }
-      });
-    }
-
-    fbAuth.onAuthStateChanged(auth, function (u) {
+    AUTH.onAuthStateChanged(auth, function (u) {
+      clearTimeout(guard);
       if (!u) {
         user = null;
         window.__user = null;
-        if (started) { location.reload(); return; }
+        resetBtn();
+        setSync("local");
+        hideSplash();
         gateShow("");
+        if (started) { location.reload(); }
         return;
       }
-      enter(u).catch(function (e) {
-        console.error(e);
-        gateShow("Login hua par data load nahi hua \u2014 page reload karein.");
-      });
+      onLoggedIn(u);
     });
 
+    /* settings sheet + sidebar ke buttons */
     document.addEventListener("click", function (ev) {
-      const t = ev.target && ev.target.closest ? ev.target.closest("[data-act='signout']") : null;
-      if (t) {
+      const t = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
+      if (!t) return;
+      const act = t.getAttribute("data-act");
+      if (act === "signout") {
         ev.preventDefault();
         ev.stopPropagation();
-        fbAuth.signOut(auth).then(function () { location.reload(); });
+        setSync("connecting", "Signing out\u2026");
+        AUTH.signOut(auth).then(function () { location.reload(); }).catch(function () { location.reload(); });
+      } else if (act === "syncnow") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        syncNow(true);
       }
     }, true);
 
-    window.__cloudBoot = function () { /* already running */ };
+    /* settings sheet me account info */
+    window.__fillAcct = function () {
+      const box = document.getElementById("acctBox");
+      const sync = document.getElementById("acctSync");
+      if (!box) return;
+      const u = window.__user;
+      if (!u) { box.innerHTML = '<span class="ava">?</span><div><b>Not signed in</b><span>\u2014</span></div>'; }
+      else {
+        box.innerHTML = (u.photo ? '<img src="' + u.photo + '" alt="">' :
+          '<span class="ava">' + (u.name || "S").slice(0, 1).toUpperCase() + "</span>") +
+          "<div><b>" + (u.name || "Student") + "</b><span>" + (u.email || "") + "</span></div>";
+      }
+      if (sync) {
+        const el = document.getElementById("syncState");
+        sync.textContent = el ? el.textContent : "";
+      }
+    };
+
+    /* auth resolve hone ka intezaar: 1.2s tak splash, uske baad gate */
+    setTimeout(function () {
+      if (!started && !redirectBusy) {
+        hideSplash();
+        gateShow("");
+        resetBtn();
+      }
+    }, 1200);
+
   } catch (e) {
-    console.error("firebase load failed", e);
-    gateShow("App load nahi ho paya \u2014 internet check karke page reload karein.");
+    console.error("firebase init failed", e);
+    clearTimeout(guard);
+    hideSplash();
+    gateShow("Firebase load nahi hua (internet / ad-blocker check karein). Retry dabayein.");
+    resetBtn();
   }
-}
-boot();
+})();
 </script>
 </body>
 </html>
