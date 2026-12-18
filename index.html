@@ -970,9 +970,36 @@
     .toast{bottom:24px}
   }
 
+
+  /* ================= profile ================= */
+  .pf{max-width:640px;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:20px;box-shadow:var(--shadow)}
+  .pf-head{display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line);
+    margin-bottom:16px}
+  .pf-av{position:relative;width:84px;height:84px;flex:0 0 auto;border-radius:50%;overflow:hidden;
+    background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+  .pf-av img{width:100%;height:100%;object-fit:cover}
+  .pf-av span{font-size:30px;font-weight:900;color:var(--muted)}
+  .pf-cam{position:absolute;right:2px;bottom:2px;width:24px;height:24px;border-radius:50%;
+    background:var(--brand);color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;
+    border:2px solid var(--surface)}
+  .pf-id{min-width:0}
+  .pf-id b{display:block;font-size:17px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pf-id span{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pf-field{margin-bottom:14px}
+  .pf-field > label{display:block;font-size:10.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:6px}
+  .pf-field .search{padding:11px 12px;font-size:14px}
+  .pf-seg{max-width:280px}
+  @media (max-width:1023px){
+    .pf{max-width:none;padding:15px;border-radius:0;border-left:0;border-right:0;margin:-12px -12px 0}
+    .pf-av{width:70px;height:70px}
+    .pf-id b{font-size:15px}
+  }
+
   /* single-column workspaces */
-  #view[data-v="leaderboard"]{grid-template-columns:minmax(0,1120px);justify-content:center;gap:12px}
-  #view[data-v="leaderboard"] > *{grid-column:span 1}
+  #view[data-v="leaderboard"],#view[data-v="profile"]{grid-template-columns:minmax(0,1120px);justify-content:center;gap:12px}
+  #view[data-v="leaderboard"] > *,#view[data-v="profile"] > *{grid-column:span 1}
   #view[data-v="leaderboard"] .lb-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
   #view[data-v="quiz"],#view[data-v="builder"],#view[data-v="result"]{
     display:grid;grid-template-columns:minmax(0,980px);justify-content:center;gap:13px}
@@ -1221,7 +1248,8 @@
       xp: 0, xpStart: todayKey(), xpDays: 15, seasons: [],
       aiKey: "", aiModel: "openai/gpt-oss-120b",
       streakBest: 0, lastActive: "",
-      topicStats: {}, offlineChapters: {}
+      topicStats: {}, offlineChapters: {},
+      profile: { name: "", gender: "", dob: "", photo: "" }
     };
   }
   var S = defaults();   /* state sirf memory me - source of truth = Firestore */
@@ -1245,6 +1273,88 @@
       if (mq.addEventListener) mq.addEventListener("change", onMq); else if (mq.addListener) mq.addListener(onMq);
     }
   } catch (e) {}
+
+
+  /* ================= profile ================= */
+  function pfPhotoSrc() {
+    var p = S.profile || {};
+    return p.photo || (window.__user && window.__user.photo) || "";
+  }
+  function pfName() {
+    var p = S.profile || {};
+    return p.name || (window.__user && window.__user.name) || "";
+  }
+  function grabProfile() {
+    if (!S.profile) S.profile = { name: "", gender: "", dob: "", photo: "" };
+    var n = document.getElementById("pfName");
+    var d = document.getElementById("pfDob");
+    if (n) S.profile.name = n.value.trim().slice(0, 40);
+    if (d) S.profile.dob = d.value || "";
+  }
+
+  function viewProfile() {
+    setBar("Profile", "Naam \u00b7 gender \u00b7 birthday \u00b7 photo", { back: true });
+    if (!S.profile) S.profile = { name: "", gender: "", dob: "", photo: "" };
+    var p = S.profile;
+    var name = pfName();
+    var photo = pfPhotoSrc();
+    var email = (window.__user && window.__user.email) || "";
+    var initial = esc((name || "S").slice(0, 1).toUpperCase());
+
+    var h = '<div class="pf">' +
+      '<div class="pf-head">' +
+      '<div class="pf-av" data-act="pchoose" title="Photo badlein">' +
+      (photo ? '<img src="' + esc(photo) + '" alt="Profile photo">' : '<span>' + initial + "</span>") +
+      '<i class="pf-cam">&#128247;</i></div>' +
+      '<div class="pf-id"><b>' + esc(name || "Student") + "</b><span>" + esc(email || "Google account") + "</span>" +
+      '<button class="btn ghost sm" data-act="pchoose" style="margin-top:9px">Photo badlein</button></div>' +
+      "</div>" +
+      '<input type="file" id="pfPhoto" accept="image/*" hidden>' +
+
+      '<div class="pf-field"><label for="pfName">Naam</label>' +
+      '<input id="pfName" class="search" type="text" maxlength="40" placeholder="Aapka naam" value="' + esc(name) + '"></div>' +
+
+      '<div class="pf-field"><label>Gender</label><div class="seg pf-seg">' +
+      '<button class="' + (p.gender === "male" ? "on" : "") + '" data-act="pgender" data-arg="male">Male</button>' +
+      '<button class="' + (p.gender === "female" ? "on" : "") + '" data-act="pgender" data-arg="female">Female</button>' +
+      "</div></div>" +
+
+      '<div class="pf-field"><label for="pfDob">Birthday</label>' +
+      '<input id="pfDob" class="search" type="date" value="' + esc(p.dob || "") + '" max="' + todayKey() + '"></div>' +
+
+      '<button class="btn primary" data-act="psave" style="margin-top:16px">Save profile</button>' +
+      "</div>";
+
+    $("#view").innerHTML = h;
+  }
+
+  function handleProfilePhoto(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { toast("Image file chunein"); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var size = 256;
+        var c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        var ctx = c.getContext("2d");
+        var s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        var data = c.toDataURL("image/jpeg", 0.82);
+        if (!S.profile) S.profile = { name: "", gender: "", dob: "", photo: "" };
+        S.profile.photo = data;
+        save();
+        sbUser();
+        if (cur().v === "profile") viewProfile();
+        toast("Photo update ho gayi");
+      };
+      img.onerror = function () { toast("Image padhi nahi ja saki"); };
+      img.src = rd.result;
+    };
+    rd.onerror = function () { toast("File padhi nahi ja saki"); };
+    rd.readAsDataURL(file);
+  }
 
   /* ================= leaderboard (100 students, 15-day season) ================= */
   var BOTS = [
@@ -1593,6 +1703,7 @@
     h += '<button class="sb-item" data-act="quickrandom"><span class="sb-ico">RD</span><span class="sb-lbl">Random test</span></button>';
     h += '<button class="sb-item" data-act="quickpyq"><span class="sb-ico">PQ</span><span class="sb-lbl">PYQ set</span></button>';
     h += '<div class="sb-cap">You</div>';
+    h += '<button class="sb-item" data-act="profile"><span class="sb-ico">PR</span><span class="sb-lbl">Profile</span></button>';
     h += '<button class="sb-item" data-act="bookmarks"><span class="sb-ico">SV</span><span class="sb-lbl">Saved questions</span></button>';
     h += '<button class="sb-item" data-act="perf"><span class="sb-ico">PF</span><span class="sb-lbl">Performance</span></button>';
     h += '<button class="sb-item" data-act="rank"><span class="sb-ico">RK</span><span class="sb-lbl">Rank predictor</span></button>';
@@ -1615,10 +1726,11 @@
     if (!el) return;
     var u = window.__user;
     if (!u) { el.innerHTML = ""; return; }
-    el.innerHTML = (u.photo ? '<img class="sb-ava" src="' + esc(u.photo) + '" alt="">' :
+    var photo = pfPhotoSrc(), nm = pfName() || "Student";
+    el.innerHTML = (photo ? '<img class="sb-ava" src="' + esc(photo) + '" alt="">' :
         '<span class="sb-ava" style="display:grid;place-items:center;font-size:12px;font-weight:800">' +
-        esc((u.name || "S").slice(0, 1).toUpperCase()) + "</span>") +
-      '<div class="sb-uinfo"><b>' + esc(u.name || "Student") + "</b><span>" + esc(u.email || "") + "</span></div>" +
+        esc(nm.slice(0, 1).toUpperCase()) + "</span>") +
+      '<div class="sb-uinfo" data-act="profile" style="cursor:pointer"><b>' + esc(nm) + "</b><span>" + esc(u.email || "") + "</span></div>" +
       '<button class="sb-out" data-act="signout" title="Sign out" aria-label="Sign out">&#9099;</button>';
   }
 
@@ -1661,6 +1773,7 @@
       case "perf": viewPerf(); break;
       case "rank": viewRank(); break;
       case "leaderboard": viewLeaderboard(); break;
+      case "profile": viewProfile(); break;
       default: viewHome();
     }
   }
@@ -3226,6 +3339,23 @@
       case "perf": go("perf"); break;
       case "rank": go("rank"); break;
       case "leaderboard": go("leaderboard"); break;
+      case "profile": go("profile"); break;
+      case "pchoose": { var pf = $("#pfPhoto"); if (pf) pf.click(); break; }
+      case "pgender": {
+        grabProfile();
+        S.profile.gender = arg;
+        save();
+        viewProfile();
+        sbUser();
+        break;
+      }
+      case "psave": {
+        grabProfile();
+        save();
+        sbUser();
+        toast("Profile save ho gaya");
+        break;
+      }
       case "theme": openSettings(); break;
       case "settings": openSettings(); break;
       case "settheme": grabKeys(); S.theme = arg; save(); applyTheme(); openSettings(); break;
@@ -3269,6 +3399,10 @@
         break;
       default: break;
     }
+  });
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "pfPhoto") handleProfilePhoto(e.target.files && e.target.files[0]);
   });
 
   document.addEventListener("input", function (e) {
