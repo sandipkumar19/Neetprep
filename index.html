@@ -997,6 +997,12 @@
     .pf-id b{font-size:15px}
   }
 
+
+  .pf-sync{margin-top:12px;font-size:11.5px;font-weight:700;text-align:center;color:var(--muted)}
+  .pf-sync.ok{color:var(--ok)}
+  .pf-sync.bad{color:var(--bad)}
+  .sb-tiny.sync{display:block;padding:10px 4px 2px}
+
   /* single-column workspaces */
   #view[data-v="leaderboard"],#view[data-v="profile"]{grid-template-columns:minmax(0,1120px);justify-content:center;gap:12px}
   #view[data-v="leaderboard"] > *,#view[data-v="profile"] > *{grid-column:span 1}
@@ -1123,9 +1129,7 @@
   </div>
   <nav class="sb-nav" id="sbNav"></nav>
   <div class="sb-foot">
-    <div class="sb-user" id="sbUser"></div>
     <button class="sb-item" data-act="target"><span class="sb-ico">TG</span><span class="sb-lbl">Daily target</span></button>
-    <button class="sb-item" data-act="settings"><span class="sb-ico">ST</span><span class="sb-lbl">Settings</span></button>
     <div class="sb-tiny sync" id="syncState">Cloud sync: connecting&hellip;</div>
   </div>
 </aside>
@@ -1141,7 +1145,6 @@
     <div class="chip" id="barTimer" hidden>&#9201; <span id="timerText">00:00</span></div>
     <span class="chip beta">BETA</span>
     <div class="chip tb-date" id="tbDate"></div>
-    <button class="iconbtn" data-act="settings" aria-label="Settings">&#9881;</button>
   </div>
 </div>
 
@@ -1322,10 +1325,24 @@
       '<div class="pf-field"><label for="pfDob">Birthday</label>' +
       '<input id="pfDob" class="search" type="date" value="' + esc(p.dob || "") + '" max="' + todayKey() + '"></div>' +
 
+      '<div class="pf-field"><label>Email (Google)</label>' +
+      '<input class="search" type="email" value="' + esc(email) + '" readonly></div>' +
+
       '<button class="btn primary" data-act="psave" style="margin-top:16px">Save profile</button>' +
+      '<button class="btn ghost" data-act="settings" style="margin-top:9px">Settings</button>' +
+      '<div class="pf-sync" id="pfSync"></div>' +
       "</div>";
 
     $("#view").innerHTML = h;
+    pfSyncLabel();
+  }
+
+  function pfSyncLabel() {
+    var el = document.getElementById("pfSync");
+    if (!el) return;
+    var s = document.getElementById("syncState");
+    el.textContent = s ? s.textContent : "";
+    el.className = "pf-sync " + (s && /error/i.test(s.textContent) ? "bad" : "ok");
   }
 
   function handleProfilePhoto(file) {
@@ -2793,6 +2810,7 @@
     var html = '<div class="between"><strong style="font-size:13.5px">Settings</strong><button class="iconbtn" data-act="closesheet">&#10005;</button></div>' +
       '<div class="secttitle" style="margin:16px 2px 8px">Account</div>' +
       '<div class="acct" id="acctBox"></div>' +
+      '<button class="btn ghost" data-act="profile" style="margin-top:10px">Edit profile</button>' +
       '<div class="grid2" style="margin-top:10px">' +
       '<button class="btn ghost" data-act="syncnow">Sync now</button>' +
       '<button class="btn" data-act="signout">Logout</button></div>' +
@@ -3402,8 +3420,24 @@
   });
 
   document.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "pfPhoto") handleProfilePhoto(e.target.files && e.target.files[0]);
+    if (!e.target) return;
+    if (e.target.id === "pfPhoto") { handleProfilePhoto(e.target.files && e.target.files[0]); return; }
+    if (e.target.id === "pfName" || e.target.id === "pfDob") {
+      grabProfile();
+      save();
+      sbUser();
+      pfSyncLabel();
+    }
   });
+
+  document.addEventListener("blur", function (e) {
+    if (e.target && e.target.id === "pfName") {
+      grabProfile();
+      save();
+      sbUser();
+      pfSyncLabel();
+    }
+  }, true);
 
   document.addEventListener("input", function (e) {
     if (e.target && e.target.id === "chSearch") {
