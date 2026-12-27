@@ -627,30 +627,6 @@
   html[data-theme="dark"] .qz-opt.wrong{background:#2f1416}
   .qz-opt[disabled]{cursor:default}
 
-  .qz-side{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;
-    box-shadow:0 2px 4px rgba(13,32,57,.04),0 18px 40px -22px rgba(13,32,57,.25);
-    transform:perspective(900px) rotateY(-1.6deg);transform-origin:right center}
-  .qz-side-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-  .qz-side-h b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:900}
-  .qz-side-h span{font-size:12px;font-weight:800;color:var(--brand)}
-
-  .qz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:7px;
-    max-height:332px;overflow:auto;padding:2px;scrollbar-width:thin}
-  .qz-grid button{aspect-ratio:1;border-radius:9px;border:1px solid var(--line);background:var(--surface2);
-    font-size:12px;font-weight:800;color:var(--muted);box-shadow:0 1px 0 rgba(13,32,57,.06);
-    transition:transform .13s,background .13s,color .13s}
-  .qz-grid button:hover{transform:translateY(-2px)}
-  .qz-grid button.done{background:var(--brand);border-color:var(--brand);color:#fff}
-  .qz-grid button.mk{border-color:var(--gold);background:#fff8e6;color:#a86200}
-  .qz-grid button.done.mk{background:var(--brand);color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
-  .qz-grid button.cur{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--brand2)}
-  .qz-grid button.right{background:var(--ok);border-color:var(--ok);color:#fff}
-  .qz-grid button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
-
-  .qz-submit{margin-top:12px;width:100%;padding:11px;border-radius:10px;background:var(--brand);color:#fff;
-    font-weight:800;font-size:13px;transition:transform .15s,background .15s}
-  .qz-submit:hover{background:#0f417d;transform:translateY(-1px)}
-
   .qz-foot{position:fixed;left:var(--sbw);right:0;bottom:0;z-index:45;display:flex;align-items:center;gap:9px;
     padding:11px 20px;background:var(--surface);border-top:1px solid var(--line);
     box-shadow:0 -8px 26px -14px rgba(13,32,57,.3)}
@@ -912,31 +888,38 @@
   }
 
 
-  /* ---------- hidden scrollable palette (PW style) ---------- */
-  .qz-pal{position:fixed;right:18px;top:96px;width:292px;max-height:calc(100vh - 190px);z-index:60;
-    display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);
-    border-radius:14px;box-shadow:0 22px 60px -24px rgba(13,32,57,.5);overflow:hidden}
-  .qz-pal.open{display:flex}
-  .qz-pal-h{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line)}
-  .qz-pal-h b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:900}
-  .qz-pal-n{font-size:12px;font-weight:800;color:var(--brand)}
-  .qz-pal-x{margin-left:auto;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);
-    background:var(--surface2);color:var(--muted);font-size:11px;display:grid;place-items:center}
-  .qz-pal-x:hover{color:var(--bad);border-color:var(--bad)}
-  .qz-list{flex:1;overflow:auto;padding:8px 10px;display:grid;gap:5px}
-  .qz-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
-    background:var(--surface2);font-size:12.5px;font-weight:700;color:var(--muted);text-align:left}
-  .qz-row:hover{border-color:#b9cfe9;transform:translateX(2px)}
-  .qz-row-n{width:24px;height:24px;flex:0 0 auto;border-radius:7px;display:grid;place-items:center;
-    font-size:11.5px;font-weight:800;background:var(--surface);border:1px solid var(--line)}
-  .qz-row.done{color:var(--brand);border-color:#c9dcf2;background:#eef5fd}
-  .qz-row.done .qz-row-n{background:var(--brand);border-color:var(--brand);color:#fff}
-  .qz-row.right{color:var(--ok);border-color:var(--ok);background:#eaf7f0}
-  .qz-row.right .qz-row-n{background:var(--ok);border-color:var(--ok);color:#fff}
-  .qz-row.wrong{color:var(--bad);border-color:var(--bad);background:#fdeeee}
-  .qz-row.wrong .qz-row-n{background:var(--bad);border-color:var(--bad);color:#fff}
-  .qz-row.mk{border-color:var(--gold)}
-  .qz-row.cur{box-shadow:0 0 0 2px var(--brand2) inset}
+  /* ---------- question palette (right panel) ---------- */
+  .qz-side{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;
+    box-shadow:0 2px 4px rgba(13,32,57,.04),0 18px 40px -22px rgba(13,32,57,.25);
+    transform:perspective(900px) rotateY(-1.6deg);transform-origin:right center}
+  .qz-side-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .qz-side-h b{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:900}
+  .qz-side-n{font-size:12px;font-weight:800;color:var(--brand)}
+  .qz-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:11px;padding-bottom:10px;
+    border-bottom:1px solid var(--line)}
+  .qz-legend span{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--muted)}
+  .qz-legend .lg{width:11px;height:11px;border-radius:4px;display:inline-block}
+  .qz-legend .lg.done{background:var(--brand)}
+  .qz-legend .lg.mk{background:#fff8e6;border:1.5px solid var(--gold)}
+  .qz-legend .lg.cur{background:var(--surface);border:2px solid var(--brand2)}
+
+  .qz-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-height:318px;
+    overflow:auto;padding:3px 4px 3px 2px;scrollbar-width:thin}
+  .qz-grid .qz-n{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+    font-size:12.5px;font-weight:800;color:var(--muted);
+    box-shadow:0 1px 0 rgba(13,32,57,.06),0 5px 12px -8px rgba(13,32,57,.3);
+    transition:transform .13s,box-shadow .13s,background .13s,color .13s,border-color .13s}
+  .qz-grid .qz-n:hover{transform:translateY(-2px);border-color:var(--brand);color:var(--brand)}
+  .qz-grid .qz-n.done{background:var(--brand);border-color:var(--brand);color:#fff}
+  .qz-grid .qz-n.right{background:var(--ok);border-color:var(--ok);color:#fff}
+  .qz-grid .qz-n.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+  .qz-grid .qz-n.mk{border-color:var(--gold);background:#fff8e6;color:#a86200}
+  .qz-grid .qz-n.done.mk{background:var(--brand);color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+  .qz-grid .qz-n.cur{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--brand2)}
+
+  .qz-submit{margin-top:12px;width:100%;padding:11px;border-radius:10px;background:var(--brand);color:#fff;
+    font-weight:800;font-size:13px;transition:transform .15s,background .15s}
+  .qz-submit:hover{background:#0f417d;transform:translateY(-1px)}
 
   /* ---------- AI chat ---------- */
   .ac{display:flex;flex-direction:column;gap:12px;max-width:900px;margin:0 auto;width:100%}
@@ -1089,7 +1072,10 @@
     #view[data-v="quiz"]{padding-bottom:88px}
 
     .qz-body{grid-template-columns:1fr;gap:12px}
-    .qz-side{transform:none;order:-1}
+    .qz-side{transform:none;order:-1;padding:12px}
+    .qz-legend{display:none}
+    .qz-grid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:170px;gap:7px}
+    .qz-grid .qz-n{font-size:12px;border-radius:9px}
     .qz-q{transform:none;padding:12px;border-radius:12px}
     .qz-top{gap:6px}
     .qz-timer{font-size:17px}
@@ -1097,7 +1083,6 @@
     .qz-grid{max-height:none}
     .qz-opt{padding:12px 13px;font-size:13.5px}
 
-    .qz-pal{left:10px;right:10px;top:auto;bottom:74px;width:auto;max-height:62vh}
     .ac-msgs{max-height:calc(100vh - 320px);padding:13px}
     .ac-m{max-width:88%;font-size:14px}
     .ac-in textarea{font-size:15px}
@@ -2537,23 +2522,24 @@
 
     h += "</div>"; /* /qz-main */
 
-    h += "</div>"; /* /qz-body */
-
-    /* palette (hidden, scrollable) */
-    h += '<div class="qz-pal" id="qzPal"><div class="qz-pal-h"><b>Questions</b>' +
-      '<span class="qz-pal-n">' + answeredCount() + " / " + total + "</span>" +
-      '<button class="qz-pal-x" data-act="qpal" aria-label="Close">&#10005;</button></div>' +
-      '<div class="qz-list">';
+    /* palette (right panel) */
+    h += '<aside class="qz-side"><div class="qz-side-h"><b>Questions</b>' +
+      '<span class="qz-side-n">' + answeredCount() + " / " + total + "</span></div>" +
+      '<div class="qz-legend"><span><i class="lg done"></i>Answered</span>' +
+      '<span><i class="lg mk"></i>Marked</span><span><i class="lg cur"></i>Current</span></div>';
+    h += '<div class="qz-grid">';
     for (var i = 0; i < total; i++) {
       var st = qzState(i);
-      var label = st === "right" ? "Correct" : st === "wrong" ? "Wrong" : st === "done" ? "Answered" :
-        (Q.answers[i] && Q.answers[i].m) ? "Marked" : "Not answered";
-      h += '<button class="qz-row' + (st ? " " + st : "") + (i === Q.idx ? " cur" : "") +
-        (Q.answers[i] && Q.answers[i].m ? " mk" : "") + '" data-act="goto" data-arg="' + i + '">' +
-        '<span class="qz-row-n">' + (i + 1) + '</span><span class="qz-row-s">' + label + "</span></button>";
+      var c = "qz-n";
+      if (st) c += " " + st;
+      if (Q.answers[i] && Q.answers[i].m) c += " mk";
+      if (i === Q.idx) c += " cur";
+      h += '<button class="' + c + '" data-act="goto" data-arg="' + i + '">' + (i + 1) + "</button>";
     }
     h += "</div>";
-    h += '<button class="qz-submit" data-act="finish">' + (practice ? "Finish" : "Submit Test") + "</button></div>";
+    h += '<button class="qz-submit" data-act="finish">' + (practice ? "Finish" : "Submit Test") + "</button></aside>";
+
+    h += "</div>"; /* /qz-body */
 
     /* footer */
     var last = Q.idx === total - 1;
@@ -2561,7 +2547,6 @@
       '<button class="qz-b" data-act="prev"' + (Q.idx === 0 ? " disabled" : "") + ">&#8592;</button>" +
       '<button class="qz-b mark' + (a.m ? " on" : "") + '" data-act="mark">' + (a.m ? "&#9733; Marked" : "&#9734; Mark") + "</button>" +
       '<button class="qz-b" data-act="clearans"' + (practice ? " disabled" : "") + ">Clear</button>" +
-      '<button class="qz-b" data-act="qpal">Palette</button>' +
       '<span class="qz-sp"></span>' +
       '<button class="qz-b save" data-act="savenext">' + (last ? (practice ? "Finish" : "Submit") : "Save &amp; Next &#8594;") + "</button></div>";
 
